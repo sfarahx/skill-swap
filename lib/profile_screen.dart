@@ -11,6 +11,25 @@ class ProfileScreen extends StatefulWidget {
 }
 
 class _ProfileScreenState extends State<ProfileScreen> {
+  int receivedCount = 0;
+  int sentCount = 0;
+
+  @override
+  void initState() {
+    super.initState();
+    loadSwapCounts();
+  }
+
+  Future<void> loadSwapCounts() async {
+    int received = await countRecieved(currentUser.id);
+    int sent = await countSent(currentUser.id);
+    if (!mounted) return;
+    setState(() {
+      receivedCount = received;
+      sentCount = sent;
+    });
+  }
+
   Future<void> editProfile() async {
     await Navigator.push(
       context,
@@ -18,7 +37,21 @@ class _ProfileScreenState extends State<ProfileScreen> {
     );
 
     // back from Edit Profile: refresh so the saved changes show up
-    setState(() {});
+    await loadSwapCounts();
+  }
+
+  Future<int> countRecieved(int userId) async {
+    List<Swap> swaps = await DatabaseHelper().getSwapsFor(userId);
+    return swaps
+        .where((swap) => swap.received && swap.status != 'Declined')
+        .length;
+  }
+
+  Future<int> countSent(int userId) async {
+    List<Swap> swaps = await DatabaseHelper().getSwapsFor(userId);
+    return swaps
+        .where((swap) => !swap.received && swap.status != 'Declined')
+        .length;
   }
 
   @override
@@ -80,7 +113,32 @@ class _ProfileScreenState extends State<ProfileScreen> {
               ),
             ),
 
+
+
             const SizedBox(height: 12),
+
+            Text(
+              'Swaps received: $receivedCount',
+              style: const TextStyle(
+                fontSize: fsBody,
+                fontWeight: FontWeight.bold,
+                color: mutedText,
+              ),
+            ),
+
+            const SizedBox(height: 12),
+
+            Text(
+              'Swaps sent: $sentCount',
+              style: const TextStyle(
+                fontSize: fsBody,
+                fontWeight: FontWeight.bold,
+                color: mutedText,
+              ),
+            ),
+            
+            const SizedBox(height: 12),
+
 
             ElevatedButton(
               onPressed: editProfile,
